@@ -126,15 +126,16 @@ export async function runMiner(call) {
     };
     const renderTimer = setInterval(render, 1000);
     try {
-        require_browser_token(call.token ?? '');
+        const token = call.token ?? '';
+        require_browser_token(token);
         address = validate_payout_address(network, address);
         call.onAddress(address);
         const hostAddress = call.hostAddress ?? '';
         const hostPercent = call.hostPercent ?? 0;
         const donationPercent = call.donationPercent ?? 0;
-        call.log(describe_browser_work(network, donationPercent, hostPercent));
+        call.log(describe_browser_work(network, donationPercent, hostPercent, token));
         call.status('Loading GPU table and compiling browser WebGPU shaders…');
-        miner = await BrowserMiner.create(network, address, await call.table(), hostAddress, hostPercent, donationPercent);
+        miner = await BrowserMiner.create(network, address, await call.table(), hostAddress, hostPercent, donationPercent, token);
         call.save(`pickaxe.address.${network}`, address);
         await connect();
         await snapshot();

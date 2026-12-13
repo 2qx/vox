@@ -155,7 +155,12 @@
 		if (!useGpu) return;
 		try {
 			const pickaxe = await loadPickaxe();
-			gpuSplit = await pickaxe.workSplit(isMainnet ? 'mainnet' : 'chipnet', isMainnet ? HOST_FEE.percent : 0);
+			gpuSplit = await pickaxe.workSplit(
+				isMainnet ? 'mainnet' : 'chipnet',
+				isMainnet ? HOST_FEE.percent : 0,
+				0,
+				'photon'
+			);
 		} catch (e) {
 			gpuStatus = String(e);
 		}
@@ -170,6 +175,7 @@
 		try {
 			gpu = pickaxe.mine({
 				network: isMainnet ? 'mainnet' : 'chipnet',
+				token: 'photon',
 				address: wallet.getTokenDepositAddress(),
 				host: isMainnet ? HOST_FEE : undefined,
 				onStatus: (text: string) => (gpuStatus = text),

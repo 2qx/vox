@@ -120,19 +120,21 @@ export class BrowserMiner {
     /**
      * `host_address` and `host_percent` are optional. An empty address and
      * percent 0 mean no host fee. `donation_percent` 0 means the token
-     * default. A host cannot set the donation lower.
+     * default. A host cannot set the donation lower. `token` selects the
+     * CashToken to mine (`""` or `"photon"` today).
      * @param {string} network
      * @param {string} address
      * @param {Uint8Array | number[]} table
      * @param {string} host_address
      * @param {number} host_percent
      * @param {number} donation_percent
+     * @param {string} token
      * @returns {Promise<BrowserMiner>}
      */
-    static create(network, address, table, host_address, host_percent, donation_percent) {
-        const val5 = +host_percent;
-        const val6 = +donation_percent;
-        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+    static create(network, address, table, host_address, host_percent, donation_percent, token) {
+        const val6 = +host_percent;
+        const val7 = +donation_percent;
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
         try {
             ptr0 = passStringToWasm0(network, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len0 = WASM_VECTOR_LEN;
@@ -142,14 +144,17 @@ export class BrowserMiner {
             len2 = WASM_VECTOR_LEN;
             ptr3 = passStringToWasm0(host_address, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len3 = WASM_VECTOR_LEN;
+            ptr4 = passStringToWasm0(token, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len4 = WASM_VECTOR_LEN;
         } catch (e) {
+            if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 1, 1); }
             if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
             if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
             if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
             throw e;
         }
-        const ret = wasm.browserminer_create(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, val5, val6);
+        const ret = wasm.browserminer_create(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, val6, val7, ptr4, len4);
         return ret;
     }
     /**
@@ -235,28 +240,38 @@ export function browser_config(network) {
  * @param {string} network
  * @param {number} donation_percent
  * @param {number} host_percent
+ * @param {string} token
  * @returns {string}
  */
-export function describe_browser_work(network, donation_percent, host_percent) {
-    let deferred5_0;
-    let deferred5_1;
+export function describe_browser_work(network, donation_percent, host_percent, token) {
+    let deferred6_0;
+    let deferred6_1;
     try {
-        const val2 = +donation_percent;
-        const val3 = +host_percent;
-        const ptr0 = passStringToWasm0(network, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.describe_browser_work(ptr0, len0, val2, val3);
-        var ptr4 = ret[0];
-        var len4 = ret[1];
+        const val3 = +donation_percent;
+        const val4 = +host_percent;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(network, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(token, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.describe_browser_work(ptr0, len0, val3, val4, ptr1, len1);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
         if (ret[3]) {
-            ptr4 = 0; len4 = 0;
+            ptr5 = 0; len5 = 0;
             throw takeFromExternrefTable0(ret[2]);
         }
-        deferred5_0 = ptr4;
-        deferred5_1 = len4;
-        return getStringFromWasm0(ptr4, len4);
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
     } finally {
-        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
     }
 }
 

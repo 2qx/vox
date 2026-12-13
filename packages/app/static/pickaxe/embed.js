@@ -46,10 +46,10 @@ export async function config(network = 'mainnet') {
     await load();
     return parseConfig(browser_config(network));
 }
-/** The work split a page shows before mining, such as "Work: donation 4% (2% + 2%), host 2%, miner 94%." */
-export async function workSplit(network = 'mainnet', hostPercent = 0, donationPercent = 0) {
+/** The work split a page shows before mining, such as "Work: donation 4%, host 2%, miner 94%." */
+export async function workSplit(network = 'mainnet', hostPercent = 0, donationPercent = 0, token = '') {
     await load();
-    return describe_browser_work(network, donationPercent, hostPercent);
+    return describe_browser_work(network, donationPercent, hostPercent, token);
 }
 function defaultStorage() {
     try {
@@ -97,6 +97,7 @@ export function mine(options) {
                 hostAddress: options.host?.address ?? '',
                 hostPercent: options.host?.percent ?? 0,
                 donationPercent: options.donationPercent ?? 0,
+                token: options.token ?? '',
             });
         });
     })();
