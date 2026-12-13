@@ -61,6 +61,17 @@
 	let walletKey = $state('');
 
 	let hashRate = $state(0);
+
+	// GPU mining with the Pickaxe engine, served from static/pickaxe.
+	// The engine is only downloaded when the GPU switch is turned on.
+	const PICKAXE = '/pickaxe/embed.js';
+	// The share of GPU work paid to vox.cash: at most 10%, taken from the share of the miner.
+	const HOST_FEE = { address: 'bitcoincash:qz7xjt4xcpdu2gl75vrvkpwzfpjhy9hnm55gwzyvj4', percent: 2 };
+	const gpuAvailable = typeof navigator !== 'undefined' && 'gpu' in navigator;
+	let useGpu = $state(false);
+	let gpuSplit = $state('');
+	let gpuStatus = $state('');
+	let gpu: any;
 	let sumWalletTokens = $state(0n);
 	let sumWallet = $state(0);
 	let sumVaultTokens = $state(0n);
@@ -84,7 +95,7 @@
 		if (data.method === 'blockchain.headers.subscribe') {
 			let d = data.params[0];
 			now = d.height;
-			if (workerStatus == 'STATUS_MINING') {
+			if (workerStatus == 'STATUS_MINING' && !gpu) {
 				console.log("halting to update age")
 				await halt();
 				await sleep(1000);
@@ -131,6 +142,52 @@
 			);
 		} else {
 			console.log('Start mining called before worker init.');
+		}
+	};
+
+	const loadPickaxe = async function () {
+		return await import(/* @vite-ignore */ PICKAXE);
+	};
+
+	const toggleGpu = async function () {
+		gpuSplit = '';
+		gpuStatus = '';
+		if (!useGpu) return;
+		try {
+			const pickaxe = await loadPickaxe();
+			gpuSplit = await pickaxe.workSplit(
+				isMainnet ? 'mainnet' : 'chipnet',
+				isMainnet ? HOST_FEE.percent : 0,
+				0,
+				'photon'
+			);
+		} catch (e) {
+			gpuStatus = String(e);
+		}
+	};
+
+	// Pickaxe follows the baton and new blocks on its own, so the CPU
+	// restart on each notification above is skipped while it runs.
+	const mineGpu = async function () {
+		const pickaxe = await loadPickaxe();
+		workerStatus = 'STATUS_MINING';
+		hashRate = 0;
+		try {
+			gpu = pickaxe.mine({
+				network: isMainnet ? 'mainnet' : 'chipnet',
+				token: 'photon',
+				address: wallet.getTokenDepositAddress(),
+				host: isMainnet ? HOST_FEE : undefined,
+				onStatus: (text: string) => (gpuStatus = text),
+				onProgress: (p: any) => (hashRate = Math.round(p.hashrate))
+			});
+			await gpu.done;
+		} catch (e) {
+			gpuStatus = String(e);
+		} finally {
+			gpu = undefined;
+			hashRate = 0;
+			workerStatus = 'STATUS_IDLE';
 		}
 	};
 
@@ -196,7 +253,7 @@
 			if (nextBaton && nextBaton.token_data) {
 				if (nextBaton.token_data?.nft?.commitment !== baton.token_data?.nft?.commitment) {
 					baton = nextBaton;
-					if (workerStatus == 'STATUS_MINING') {
+					if (workerStatus == 'STATUS_MINING' && !gpu) {
 						console.log("halting to update contract state")
 						await halt();
 						await sleep(1000);
@@ -310,6 +367,7 @@
 	});
 
 	onDestroy(async () => {
+		gpu?.stop();
 		workers.map((w) => {
 			w.terminate();
 		});
@@ -349,12 +407,26 @@
 
 	<div class="mining">
 		{#if baton}
-			<button class="button" disabled={workerStatus == 'STATUS_MINING'} onclick={() => mine()}
+			<button class="button" disabled={workerStatus == 'STATUS_MINING'} onclick={() => (useGpu ? mineGpu() : mine())}
 				>go
 			</button>
-			<button disabled={workerStatus == 'STATUS_IDLE'} class="button" onclick={() => halt()}
+			<button disabled={workerStatus == 'STATUS_IDLE'} class="button" onclick={() => (useGpu ? gpu?.stop() : halt())}
 				>stop
 			</button>
+			{#if gpuAvailable}
+				<p>
+					<label>
+						<input type="checkbox" bind:checked={useGpu} onchange={toggleGpu} disabled={workerStatus == 'STATUS_MINING'} />
+						GPU (Pickaxe)
+					</label>
+				</p>
+			{/if}
+			{#if useGpu && gpuSplit}
+				<p>{gpuSplit}</p>
+			{/if}
+			{#if useGpu && gpuStatus}
+				<p>{gpuStatus}</p>
+			{/if}
 		{/if}
 		{#if hashRate}
 			<p>{hashRate} Hash/s</p>
